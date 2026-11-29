@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>東京メトロ・都営地下鉄便利ポータル</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --surface2: #eceef1;
+        --ink: #16181d;
+        --ink2: #4c5563;
+        --ink3: #7a8494;
+        --line: #d9dde3;
+        --accent: #00418e;
+        --accent-ink: #ffffff;
+        --chip-bg: #ffffff;
+        --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101216;
+          --surface: #1a1d23;
+          --surface2: #23262e;
+          --ink: #f0f2f5;
+          --ink2: #b7bfca;
+          --ink3: #8a93a1;
+          --line: #2e323b;
+          --accent: #5ea0e8;
+          --accent-ink: #0b1524;
+          --chip-bg: #1a1d23;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      a { color: inherit; }
+      button, input { font: inherit; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px 48px; }
+
+      /* ---------- intro ---------- */
+      .intro { padding: 22px 2px 6px; }
+      .intro h1 {
+        margin: 0 0 6px;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: .01em;
+      }
+      .intro p { margin: 0; color: var(--ink2); font-size: 14.5px; }
+      .intro p strong { color: var(--ink); }
+
+      /* ---------- sticky toolbar ---------- */
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--bg);
+        padding: 12px 0 10px;
+      }
+      .searchbox { position: relative; }
+      .searchbox svg {
+        position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+        width: 18px; height: 18px; color: var(--ink3); pointer-events: none;
+      }
+      .searchbox input {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 44px 10px 40px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 16px;
+        box-shadow: var(--shadow);
+        outline: none;
+      }
+      .searchbox input:focus { border-color: var(--accent); }
+      .searchbox input::placeholder { color: var(--ink3); }
+      .clearbtn {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        width: 38px; height: 38px;
+        border: 0; border-radius: 50%;
+        background: transparent; color: var(--ink3);
+        font-size: 18px; cursor: pointer; display: none;
+      }
+      .clearbtn.show { display: block; }
+
+      .chips {
+        display: flex; flex-wrap: wrap; gap: 8px;
+        margin-top: 10px;
+      }
+      .chip {
+        display: inline-flex; align-items: center; gap: 7px;
+        min-height: 38px;
+        padding: 6px 13px 6px 9px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--chip-bg);
+        color: var(--ink);
+        font-size: 14px; font-weight: 600;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+      .chip .dot {
+        width: 20px; height: 20px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 11.5px; font-weight: 800; flex: none;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+      .chip[aria-pressed="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .chip.all[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+      .chip-label {
+        flex: 0 0 100%;
+        font-size: 12px; font-weight: 700; letter-spacing: .06em;
+        color: var(--ink3);
+        margin-top: 2px;
+      }
+
+      /* ---------- section heading ---------- */
+      .sec-head {
+        display: flex; align-items: baseline; gap: 10px;
+        margin: 20px 2px 10px;
+      }
+      .sec-head .bar { width: 6px; align-self: stretch; border-radius: 3px; flex: none; }
+      .sec-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
+      .sec-head .count { color: var(--ink3); font-size: 13px; font-weight: 600; }
+      .sec-note { margin: -4px 2px 10px 16px; color: var(--ink2); font-size: 13px; }
+
+      /* ---------- station list ---------- */
+      .stations {
+        list-style: none; margin: 0; padding: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      .stations li + li { border-top: 1px solid var(--line); }
+      .st {
+        display: flex; align-items: center; gap: 12px;
+        min-height: 58px;
+        padding: 9px 14px 9px 12px;
+        text-decoration: none;
+      }
+      .st:active { background: var(--surface2); }
+      .num {
+        flex: none;
+        min-width: 46px; height: 30px;
+        padding: 0 7px;
+        border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-size: 14.5px; font-weight: 800; letter-spacing: .02em;
+        color: #fff;
+      }
+      .num.multi { background: var(--surface2); color: var(--ink); border: 1.5px solid var(--line); font-size: 12.5px; min-width: 46px; }
+      .st-main { flex: 1 1 auto; min-width: 0; }
+      .st-name { display: block; font-size: 16.5px; font-weight: 700; line-height: 1.3; }
+      .st-name .sub { font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+      .st-read { display: block; font-size: 12.5px; color: var(--ink3); line-height: 1.35; }
+      .transfers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .tf {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 11px; font-weight: 700; color: var(--ink2);
+        border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px 1px 3px;
+      }
+      .tf i {
+        width: 15px; height: 15px; border-radius: 50%; flex: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 9.5px; font-style: normal; font-weight: 800;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+      .st-go {
+        flex: none; text-align: right;
+        color: var(--ink3);
+      }
+      .st-go .lbl { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
+      .st-go .arr { font-size: 20px; line-height: 1; }
+
+      .empty {
+        background: var(--surface);
+        border: 1px dashed var(--line);
+        border-radius: 14px;
+        padding: 28px 18px;
+        text-align: center;
+        color: var(--ink2);
+        font-size: 14.5px;
+      }
+      .empty strong { color: var(--ink); display: block; font-size: 16px; margin-bottom: 4px; }
+
+      /* ---------- quick links ---------- */
+      .quick { margin-top: 30px; }
+      .quick h2 { font-size: 16px; font-weight: 800; margin: 0 2px 10px; }
+      .quick-grid { display: grid; gap: 10px; }
+      @media (min-width: 640px) { .quick-grid { grid-template-columns: 1fr 1fr; } }
+      .qcard {
+        display: block; text-decoration: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+      }
+      .qcard .t { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+      .qcard .t span { color: var(--ink3); font-size: 18px; }
+      .qcard .d { color: var(--ink2); font-size: 12.5px; margin-top: 3px; }
+
+      footer {
+        margin-top: 30px;
+        color: var(--ink3);
+        font-size: 12.5px;
+        line-height: 1.7;
+      }
+      footer a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>東京メトロ・都営地下鉄便利ポータル</h1>
+        <p>東京メトロ全9路線と都営地下鉄全4路線の駅から、各公式サイトの駅ページへ1タップ。<strong>出口案内（出口ごとの周辺の建物・施設）</strong>、構内図、周辺地図は各駅ページに載っています。乗り換え前に、電車の中でどうぞ。</p>
+      </header>
+
+      <div class="toolbar">
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <input id="q" type="search" inputmode="search" autocomplete="off"
+                 placeholder="駅名・よみ・駅番号で検索（例：西日暮里／にしにっぽり／C16）"
+                 aria-label="駅を検索" />
+          <button class="clearbtn" id="clearBtn" type="button" aria-label="検索をクリア">✕</button>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="路線で絞り込み"></div>
+      </div>
+
+      <main id="results" aria-live="polite"></main>
+
+      <section class="quick" aria-labelledby="quick-h">
+        <h2 id="quick-h">公式の便利ページ</h2>
+        <div class="quick-grid">
+          <a class="qcard" href="https://www.tokyometro.jp/station/search_current_location/index.html" target="_blank" rel="noopener">
+            <div class="t">現在地から駅を探す <span>›</span></div>
+            <div class="d">東京メトロ公式。今いる場所から近い駅を地図で確認できます。</div>
+          </a>
+          <a class="qcard" href="https://www.tokyometro.jp/station/search_accessibility/index.html" target="_blank" rel="noopener">
+            <div class="t">バリアフリー設備から探す <span>›</span></div>
+            <div class="d">東京メトロ公式。エレベーターや車いす対応トイレのある駅を設備から探せます。</div>
+          </a>
+          <a class="qcard" href="https://www.tokyometro.jp/station/index.html" target="_blank" rel="noopener">
+            <div class="t">公式 路線図・駅の情報 <span>›</span></div>
+            <div class="d">東京メトロ公式。路線図から駅を選ぶ、公式の入口ページです。</div>
+          </a>
+          <a class="qcard" href="https://www.kotsu.metro.tokyo.jp/subway/stations/" target="_blank" rel="noopener">
+            <div class="t">都営地下鉄 各駅情報 <span>›</span></div>
+            <div class="d">東京都交通局公式。都営4路線の駅一覧から、各駅のページへ進めます。</div>
+          </a>
+        </div>
+      </section>
+
+      <footer>
+        各駅のリンク先は東京メトロ公式サイト（tokyometro.jp）と東京都交通局公式サイト（kotsu.metro.tokyo.jp）の駅ページです。出口案内の内容は改定されることがあるため、現地の掲示とあわせてご確認ください。駅データは2026年11月29日に両公式サイトの路線図・駅一覧で確認しました。
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+      var OFFICIAL = "https://www.tokyometro.jp/station/";
+
+      /* [駅番号, 駅名, よみ, 公式ページのslug] */
+      var LINES = [
+        { code: "G", name: "銀座線", color: "#F39700", dark: false, stations: [
+          ["G01","渋谷","しぶや","shibuya"],["G02","表参道","おもてさんどう","omote-sando"],
+          ["G03","外苑前","がいえんまえ","gaiemmae"],["G04","青山一丁目","あおやまいっちょうめ","aoyama-itchome"],
+          ["G05","赤坂見附","あかさかみつけ","akasaka-mitsuke"],["G06","溜池山王","ためいけさんのう","tameike-sanno"],
+          ["G07","虎ノ門","とらのもん","toranomon"],["G08","新橋","しんばし","shimbashi"],
+          ["G09","銀座","ぎんざ","ginza"],["G10","京橋","きょうばし","kyobashi"],
+          ["G11","日本橋","にほんばし","nihombashi"],["G12","三越前","みつこしまえ","mitsukoshimae"],
+          ["G13","神田","かんだ","kanda"],["G14","末広町","すえひろちょう","suehirocho"],
+          ["G15","上野広小路","うえのひろこうじ","ueno-hirokoji"],["G16","上野","うえの","ueno"],
+          ["G17","稲荷町","いなりちょう","inaricho"],["G18","田原町","たわらまち","tawaramachi"],
+          ["G19","浅草","あさくさ","asakusa"]
+        ]},
+        { code: "M", name: "丸ノ内線", color: "#E60012", dark: false, stations: [
+          ["M01","荻窪","おぎくぼ","ogikubo"],["M02","南阿佐ケ谷","みなみあさがや","minami-asagaya"],
+          ["M03","新高円寺","しんこうえんじ","shin-koenji"],["M04","東高円寺","ひがしこうえんじ","higashi-koenji"],
+          ["M05","新中野","しんなかの","shin-nakano"],["M06","中野坂上","なかのさかうえ","nakano-sakaue"],
+          ["M07","西新宿","にししんじゅく","nishi-shinjuku"],["M08","新宿","しんじゅく","shinjuku"],
+          ["M09","新宿三丁目","しんじゅくさんちょうめ","shinjuku-sanchome"],["M10","新宿御苑前","しんじゅくぎょえんまえ","shinjuku-gyoemmae"],
+          ["M11","四谷三丁目","よつやさんちょうめ","yotsuya-sanchome"],["M12","四ツ谷","よつや","yotsuya"],
+          ["M13","赤坂見附","あかさかみつけ","akasaka-mitsuke"],["M14","国会議事堂前","こっかいぎじどうまえ","kokkai-gijidomae"],
+          ["M15","霞ケ関","かすみがせき","kasumigaseki"],["M16","銀座","ぎんざ","ginza"],
+          ["M17","東京","とうきょう","tokyo"],["M18","大手町","おおてまち","otemachi"],
+          ["M19","淡路町","あわじちょう","awajicho"],["M20","御茶ノ水","おちゃのみず","ochanomizu"],
+          ["M21","本郷三丁目","ほんごうさんちょうめ","hongo-sanchome"],["M22","後楽園","こうらくえん","korakuen"],
+          ["M23","茗荷谷","みょうがだに","myogadani"],["M24","新大塚","しんおおつか","shin-otsuka"],
+          ["M25","池袋","いけぶくろ","ikebukuro"]
+        ], branch: { label: "方南町支線（中野坂上から分岐）", stations: [
+          ["Mb03","方南町","ほうなんちょう","honancho"],["Mb04","中野富士見町","なかのふじみちょう","nakano-fujimicho"],
+          ["Mb05","中野新橋","なかのしんばし","nakano-shimbashi"]
+        ]}},
+        { code: "H", name: "日比谷線", color: "#B5B5AC", dark: true, stations: [
+          ["H01","中目黒","なかめぐろ","naka-meguro"],["H02","恵比寿","えびす","ebisu"],
+          ["H03","広尾","ひろお","hiro-o"],["H04","六本木","ろっぽんぎ","roppongi"],
+          ["H05","神谷町","かみやちょう","kamiyacho"],["H06","虎ノ門ヒルズ","とらのもんひるず","toranomon-hills"],
+          ["H07","霞ケ関","かすみがせき","kasumigaseki"],["H08","日比谷","ひびや","hibiya"],
+          ["H09","銀座","ぎんざ","ginza"],["H10","東銀座","ひがしぎんざ","higashi-ginza"],
+          ["H11","築地","つきじ","tsukiji"],["H12","八丁堀","はっちょうぼり","hatchobori"],
+          ["H13","茅場町","かやばちょう","kayabacho"],["H14","人形町","にんぎょうちょう","ningyocho"],
+          ["H15","小伝馬町","こでんまちょう","kodemmacho"],["H16","秋葉原","あきはばら","akihabara"],
+          ["H17","仲御徒町","なかおかちまち","naka-okachimachi"],["H18","上野","うえの","ueno"],
+          ["H19","入谷","いりや","iriya"],["H20","三ノ輪","みのわ","minowa"],
+          ["H21","南千住","みなみせんじゅ","minami-senju"],["H22","北千住","きたせんじゅ","kita-senju"]
+        ]},
+        { code: "T", name: "東西線", color: "#009AD6", dark: false, stations: [
+          ["T01","中野","なかの","nakano"],["T02","落合","おちあい","ochiai"],
+          ["T03","高田馬場","たかだのばば","takadanobaba"],["T04","早稲田","わせだ","waseda"],
+          ["T05","神楽坂","かぐらざか","kagurazaka"],["T06","飯田橋","いいだばし","iidabashi"],
+          ["T07","九段下","くだんした","kudanshita"],["T08","竹橋","たけばし","takebashi"],
+          ["T09","大手町","おおてまち","otemachi"],["T10","日本橋","にほんばし","nihombashi"],
+          ["T11","茅場町","かやばちょう","kayabacho"],["T12","門前仲町","もんぜんなかちょう","monzen-nakacho"],
+          ["T13","木場","きば","kiba"],["T14","東陽町","とうようちょう","toyocho"],
+          ["T15","南砂町","みなみすなまち","minami-sunamachi"],["T16","西葛西","にしかさい","nishi-kasai"],
+          ["T17","葛西","かさい","kasai"],["T18","浦安","うらやす","urayasu"],
+          ["T19","南行徳","みなみぎょうとく","minami-gyotoku"],["T20","行徳","ぎょうとく","gyotoku"],
+          ["T21","妙典","みょうでん","myoden"],["T22","原木中山","ばらきなかやま","baraki-nakayama"],
+          ["T23","西船橋","にしふなばし","nishi-funabashi"]
+        ]},
+        { code: "C", name: "千代田線", color: "#009944", dark: false, stations: [
+          ["C01","代々木上原","よよぎうえはら","yoyogi-uehara"],["C02","代々木公園","よよぎこうえん","yoyogi-koen"],
+          ["C03","明治神宮前","めいじじんぐうまえ","meiji-jingumae","〈原宿〉"],["C04","表参道","おもてさんどう","omote-sando"],
+          ["C05","乃木坂","のぎざか","nogizaka"],["C06","赤坂","あかさか","akasaka"],
+          ["C07","国会議事堂前","こっかいぎじどうまえ","kokkai-gijidomae"],["C08","霞ケ関","かすみがせき","kasumigaseki"],
+          ["C09","日比谷","ひびや","hibiya"],["C10","二重橋前","にじゅうばしまえ","nijubashimae","〈丸の内〉"],
+          ["C11","大手町","おおてまち","otemachi"],["C12","新御茶ノ水","しんおちゃのみず","shin-ochanomizu"],
+          ["C13","湯島","ゆしま","yushima"],["C14","根津","ねづ","nezu"],
+          ["C15","千駄木","せんだぎ","sendagi"],["C16","西日暮里","にしにっぽり","nishi-nippori"],
+          ["C17","町屋","まちや","machiya"],["C18","北千住","きたせんじゅ","kita-senju"],
+          ["C19","綾瀬","あやせ","ayase"],["C20","北綾瀬","きたあやせ","kita-ayase"]
+        ]},
+        { code: "Y", name: "有楽町線", color: "#C1A470", dark: true, stations: [
+          ["Y01","和光市","わこうし","wakoshi"],["Y02","地下鉄成増","ちかてつなります","chikatetsu-narimasu"],
+          ["Y03","地下鉄赤塚","ちかてつあかつか","chikatetsu-akatsuka"],["Y04","平和台","へいわだい","heiwadai"],
+          ["Y05","氷川台","ひかわだい","hikawadai"],["Y06","小竹向原","こたけむかいはら","kotake-mukaihara"],
+          ["Y07","千川","せんかわ","senkawa"],["Y08","要町","かなめちょう","kanamecho"],
+          ["Y09","池袋","いけぶくろ","ikebukuro"],["Y10","東池袋","ひがしいけぶくろ","higashi-ikebukuro"],
+          ["Y11","護国寺","ごこくじ","gokokuji"],["Y12","江戸川橋","えどがわばし","edogawabashi"],
+          ["Y13","飯田橋","いいだばし","iidabashi"],["Y14","市ケ谷","いちがや","ichigaya"],
+          ["Y15","麴町","こうじまち","kojimachi"],["Y16","永田町","ながたちょう","nagatacho"],
+          ["Y17","桜田門","さくらだもん","sakuradamon"],["Y18","有楽町","ゆうらくちょう","yurakucho"],
+          ["Y19","銀座一丁目","ぎんざいっちょうめ","ginza-itchome"],["Y20","新富町","しんとみちょう","shintomicho"],
+          ["Y21","月島","つきしま","tsukishima"],["Y22","豊洲","とよす","toyosu"],
+          ["Y23","辰巳","たつみ","tatsumi"],["Y24","新木場","しんきば","shin-kiba"]
+        ]},
+        { code: "Z", name: "半蔵門線", color: "#8F76D6", dark: false, stations: [
+          ["Z01","渋谷","しぶや","shibuya"],["Z02","表参道","おもてさんどう","omote-sando"],
+          ["Z03","青山一丁目","あおやまいっちょうめ","aoyama-itchome"],["Z04","永田町","ながたちょう","nagatacho"],
+          ["Z05","半蔵門","はんぞうもん","hanzomon"],["Z06","九段下","くだんした","kudanshita"],
+          ["Z07","神保町","じんぼうちょう","jimbocho"],["Z08","大手町","おおてまち","otemachi"],
+          ["Z09","三越前","みつこしまえ","mitsukoshimae"],["Z10","水天宮前","すいてんぐうまえ","suitengumae"],
+          ["Z11","清澄白河","きよすみしらかわ","kiyosumi-shirakawa"],["Z12","住吉","すみよし","sumiyoshi"],
+          ["Z13","錦糸町","きんしちょう","kinshicho"],["Z14","押上","おしあげ","oshiage","〈スカイツリー前〉"]
+        ]},
+        { code: "N", name: "南北線", color: "#00AC9B", dark: false, stations: [
+          ["N01","目黒","めぐろ","meguro"],["N02","白金台","しろかねだい","shirokanedai"],
+          ["N03","白金高輪","しろかねたかなわ","shirokane-takanawa"],["N04","麻布十番","あざぶじゅうばん","azabu-juban"],
+          ["N05","六本木一丁目","ろっぽんぎいっちょうめ","roppongi-itchome"],["N06","溜池山王","ためいけさんのう","tameike-sanno"],
+          ["N07","永田町","ながたちょう","nagatacho"],["N08","四ツ谷","よつや","yotsuya"],
+          ["N09","市ケ谷","いちがや","ichigaya"],["N10","飯田橋","いいだばし","iidabashi"],
+          ["N11","後楽園","こうらくえん","korakuen"],["N12","東大前","とうだいまえ","todaimae"],
+          ["N13","本駒込","ほんこまごめ","hon-komagome"],["N14","駒込","こまごめ","komagome"],
+          ["N15","西ケ原","にしがはら","nishigahara"],["N16","王子","おうじ","oji"],
+          ["N17","王子神谷","おうじかみや","oji-kamiya"],["N18","志茂","しも","shimo"],
+          ["N19","赤羽岩淵","あかばねいわぶち","akabane-iwabuchi"]
+        ]},
+        { code: "F", name: "副都心線", color: "#9C5E31", dark: false, stations: [
+          ["F01","和光市","わこうし","wakoshi"],["F02","地下鉄成増","ちかてつなります","chikatetsu-narimasu"],
+          ["F03","地下鉄赤塚","ちかてつあかつか","chikatetsu-akatsuka"],["F04","平和台","へいわだい","heiwadai"],
+          ["F05","氷川台","ひかわだい","hikawadai"],["F06","小竹向原","こたけむかいはら","kotake-mukaihara"],
+          ["F07","千川","せんかわ","senkawa"],["F08","要町","かなめちょう","kanamecho"],
+          ["F09","池袋","いけぶくろ","ikebukuro"],["F10","雑司が谷","ぞうしがや","zoshigaya"],
+          ["F11","西早稲田","にしわせだ","nishi-waseda"],["F12","東新宿","ひがししんじゅく","higashi-shinjuku"],
+          ["F13","新宿三丁目","しんじゅくさんちょうめ","shinjuku-sanchome"],["F14","北参道","きたさんどう","kita-sando"],
+          ["F15","明治神宮前","めいじじんぐうまえ","meiji-jingumae","〈原宿〉"],["F16","渋谷","しぶや","shibuya"]
+        ]},
+        { code: "A", name: "都営浅草線", color: "#EC6E65", dark: false, op: "toei", base: "https://www.kotsu.metro.tokyo.jp/subway/stations/", suffix: ".html", stations: [
+          ["A01","西馬込","にしまごめ","nishi-magome"],["A02","馬込","まごめ","magome"],
+          ["A03","中延","なかのぶ","nakanobu"],["A04","戸越","とごし","togoshi"],
+          ["A05","五反田","ごたんだ","gotanda"],["A06","高輪台","たかなわだい","takanawadai"],
+          ["A07","泉岳寺","せんがくじ","sengakuji"],["A08","三田","みた","mita"],
+          ["A09","大門","だいもん","daimon"],["A10","新橋","しんばし","shimbashi"],
+          ["A11","東銀座","ひがしぎんざ","higashi-ginza"],["A12","宝町","たからちょう","takaracho"],
+          ["A13","日本橋","にほんばし","nihombashi"],["A14","人形町","にんぎょうちょう","ningyocho"],
+          ["A15","東日本橋","ひがしにほんばし","higashi-nihombashi"],["A16","浅草橋","あさくさばし","asakusabashi"],
+          ["A17","蔵前","くらまえ","kuramae"],["A18","浅草","あさくさ","asakusa"],
+          ["A19","本所吾妻橋","ほんじょあづまばし","honjo-azumabashi"],["A20","押上","おしあげ","oshiage","〈スカイツリー前〉"]
+        ]},
+        { code: "I", name: "都営三田線", color: "#00418E", dark: false, op: "toei", base: "https://www.kotsu.metro.tokyo.jp/subway/stations/", suffix: ".html", stations: [
+          ["I01","目黒","めぐろ","meguro"],["I02","白金台","しろかねだい","shirokanedai"],
+          ["I03","白金高輪","しろかねたかなわ","shirokane-takanawa"],["I04","三田","みた","mita"],
+          ["I05","芝公園","しばこうえん","shibakoen"],["I06","御成門","おなりもん","onarimon"],
+          ["I07","内幸町","うちさいわいちょう","uchisaiwaicho"],["I08","日比谷","ひびや","hibiya"],
+          ["I09","大手町","おおてまち","otemachi"],["I10","神保町","じんぼうちょう","jimbocho"],
+          ["I11","水道橋","すいどうばし","suidobashi"],["I12","春日","かすが","kasuga"],
+          ["I13","白山","はくさん","hakusan"],["I14","千石","せんごく","sengoku"],
+          ["I15","巣鴨","すがも","sugamo"],["I16","西巣鴨","にしすがも","nishi-sugamo"],
+          ["I17","新板橋","しんいたばし","shin-itabashi"],["I18","板橋区役所前","いたばしくやくしょまえ","itabashi-kuyakushomae"],
+          ["I19","板橋本町","いたばしほんちょう","itabashihoncho"],["I20","本蓮沼","もとはすぬま","motohasunuma"],
+          ["I21","志村坂上","しむらさかうえ","shimura-sakaue"],["I22","志村三丁目","しむらさんちょうめ","shimura-sanchome"],
+          ["I23","蓮根","はすね","hasune"],["I24","西台","にしだい","nishidai"],
+          ["I25","高島平","たかしまだいら","takashimadaira"],["I26","新高島平","しんたかしまだいら","shin-takashimadaira"],
+          ["I27","西高島平","にしたかしまだいら","nishi-takashimadaira"]
+        ]},
+        { code: "S", name: "都営新宿線", color: "#80C241", dark: true, op: "toei", base: "https://www.kotsu.metro.tokyo.jp/subway/stations/", suffix: ".html", stations: [
+          ["S01","新宿","しんじゅく","shinjuku"],["S02","新宿三丁目","しんじゅくさんちょうめ","shinjuku-sanchome"],
+          ["S03","曙橋","あけぼのばし","akebonobashi"],["S04","市ヶ谷","いちがや","ichigaya"],
+          ["S05","九段下","くだんした","kudanshita"],["S06","神保町","じんぼうちょう","jimbocho"],
+          ["S07","小川町","おがわまち","ogawamachi"],["S08","岩本町","いわもとちょう","iwamotocho"],
+          ["S09","馬喰横山","ばくろよこやま","bakuro-yokoyama"],["S10","浜町","はまちょう","hamacho"],
+          ["S11","森下","もりした","morishita"],["S12","菊川","きくかわ","kikukawa"],
+          ["S13","住吉","すみよし","sumiyoshi"],["S14","西大島","にしおおじま","nishi-ojima"],
+          ["S15","大島","おおじま","ojima"],["S16","東大島","ひがしおおじま","higashi-ojima"],
+          ["S17","船堀","ふなぼり","funabori"],["S18","一之江","いちのえ","ichinoe"],
+          ["S19","瑞江","みずえ","mizue"],["S20","篠崎","しのざき","shinozaki"],
+          ["S21","本八幡","もとやわた","motoyawata"]
+        ]},
+        { code: "E", name: "都営大江戸線", color: "#B6007D", dark: false, op: "toei", base: "https://www.kotsu.metro.tokyo.jp/subway/stations/", suffix: ".html", stations: [
+          ["E01","新宿西口","しんじゅくにしぐち","shinjuku-nishiguchi"],["E02","東新宿","ひがししんじゅく","higashi-shinjuku"],
+          ["E03","若松河田","わかまつかわだ","wakamatsu-kawada"],["E04","牛込柳町","うしごめやなぎちょう","ushigome-yanagicho"],
+          ["E05","牛込神楽坂","うしごめかぐらざか","ushigome-kagurazaka"],["E06","飯田橋","いいだばし","iidabashi"],
+          ["E07","春日","かすが","kasuga"],["E08","本郷三丁目","ほんごうさんちょうめ","hongo-sanchome"],
+          ["E09","上野御徒町","うえのおかちまち","ueno-okachimachi"],["E10","新御徒町","しんおかちまち","shin-okachimachi"],
+          ["E11","蔵前","くらまえ","kuramae"],["E12","両国","りょうごく","ryogoku"],
+          ["E13","森下","もりした","morishita"],["E14","清澄白河","きよすみしらかわ","kiyosumi-shirakawa"],
+          ["E15","門前仲町","もんぜんなかちょう","monzen-nakacho"],["E16","月島","つきしま","tsukishima"],
+          ["E17","勝どき","かちどき","kachidoki"],["E18","築地市場","つきじしじょう","tsukijishijo"],
+          ["E19","汐留","しおどめ","shiodome"],["E20","大門","だいもん","daimon"],
+          ["E21","赤羽橋","あかばねばし","akabanebashi"],["E22","麻布十番","あざぶじゅうばん","azabu-juban"],
+          ["E23","六本木","ろっぽんぎ","roppongi"],["E24","青山一丁目","あおやまいっちょうめ","aoyama-itchome"],
+          ["E25","国立競技場","こくりつきょうぎじょう","kokuritsu-kyogijo"],["E26","代々木","よよぎ","yoyogi"],
+          ["E27","新宿","しんじゅく","shinjuku"],["E28","都庁前","とちょうまえ","tochomae"],
+          ["E29","西新宿五丁目","にししんじゅくごちょうめ","nishi-shinjuku-gochome"],["E30","中野坂上","なかのさかうえ","nakano-sakaue"],
+          ["E31","東中野","ひがしなかの","higashi-nakano"],["E32","中井","なかい","nakai"],
+          ["E33","落合南長崎","おちあいみなみながさき","ochiai-minami-nagasaki"],["E34","新江古田","しんえごた","shin-egota"],
+          ["E35","練馬","ねりま","nerima"],["E36","豊島園","としまえん","toshimaen"],
+          ["E37","練馬春日町","ねりまかすがちょう","nerima-kasugacho"],["E38","光が丘","ひかりがおか","hikarigaoka"]
+        ]}
+      ];
+
+      var lineByCode = {};
+      LINES.forEach(function (l) { lineByCode[l.code] = l; });
+
+      /* slug -> { name, reading, sub, url, lines: [{code, num}] } */
+      var bySlug = {};
+      function stationURL(line, slug) {
+        return (line.base || OFFICIAL) + slug + (line.suffix || "/index.html");
+      }
+      function reg(line, st) {
+        var slug = st[3];
+        if (!bySlug[slug]) bySlug[slug] = { slug: slug, name: st[1], reading: st[2], sub: st[4] || "", url: stationURL(line, slug), lines: [] };
+        bySlug[slug].lines.push({ code: line.code, num: st[0] });
+      }
+      LINES.forEach(function (l) {
+        l.stations.forEach(function (st) { reg(l, st); });
+        if (l.branch) l.branch.stations.forEach(function (st) { reg(l, st); });
+      });
+      var allStations = Object.keys(bySlug).map(function (k) { return bySlug[k]; });
+      allStations.sort(function (a, b) { return a.reading.localeCompare(b.reading, "ja"); });
+
+      function esc(s) {
+        return s.replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      function transfersHTML(st, excludeCode) {
+        var others = st.lines.filter(function (x) { return x.code !== excludeCode; });
+        if (!others.length) return "";
+        var h = '<span class="transfers">';
+        others.forEach(function (x) {
+          var l = lineByCode[x.code];
+          h += '<span class="tf"><i style="background:' + l.color + (l.dark ? ";color:#22252b" : "") + '">' + l.code + "</i>" + esc(l.name) + " " + esc(x.num) + "</span>";
+        });
+        return h + "</span>";
+      }
+
+      /* Line-mode row: badge is this line's number */
+      function lineRow(line, st) {
+        var info = bySlug[st[3]];
+        return '<li><a class="st" href="' + stationURL(line, st[3]) + '" target="_blank" rel="noopener">' +
+          '<span class="num" style="background:' + line.color + (line.dark ? ";color:#22252b" : "") + '">' + esc(st[0]) + "</span>" +
+          '<span class="st-main"><span class="st-name">' + esc(st[1]) +
+          (st[4] ? ' <span class="sub">' + esc(st[4]) + "</span>" : "") + "</span>" +
+          '<span class="st-read">' + esc(st[2]) + "</span>" +
+          transfersHTML(info, line.code) +
+          "</span>" +
+          '<span class="st-go"><span class="lbl">公式・出口案内</span><span class="arr">›</span></span>' +
+          "</a></li>";
+      }
+
+      /* All/search-mode row: badge lists every line number for the station */
+      function plainRow(st) {
+        var nums = st.lines.map(function (x) { return x.num; }).join(" ");
+        var first = lineByCode[st.lines[0].code];
+        var badge;
+        if (st.lines.length === 1) {
+          badge = '<span class="num" style="background:' + first.color + (first.dark ? ";color:#22252b" : "") + '">' + esc(nums) + "</span>";
+        } else {
+          badge = '<span class="num multi">' + esc(nums) + "</span>";
+        }
+        var tfs = "";
+        if (st.lines.length > 1) {
+          tfs = '<span class="transfers">' + st.lines.map(function (x) {
+            var l = lineByCode[x.code];
+            return '<span class="tf"><i style="background:' + l.color + (l.dark ? ";color:#22252b" : "") + '">' + l.code + "</i>" + esc(l.name) + "</span>";
+          }).join("") + "</span>";
+        }
+        return '<li><a class="st" href="' + st.url + '" target="_blank" rel="noopener">' +
+          badge +
+          '<span class="st-main"><span class="st-name">' + esc(st.name) +
+          (st.sub ? ' <span class="sub">' + esc(st.sub) + "</span>" : "") + "</span>" +
+          '<span class="st-read">' + esc(st.reading) + "</span>" + tfs +
+          "</span>" +
+          '<span class="st-go"><span class="lbl">公式・出口案内</span><span class="arr">›</span></span>' +
+          "</a></li>";
+      }
+
+      function sectionHead(color, title, count, note) {
+        return '<div class="sec-head"><span class="bar" style="background:' + color + '"></span>' +
+          "<h2>" + esc(title) + '</h2><span class="count">' + esc(count) + "</span></div>" +
+          (note ? '<p class="sec-note">' + esc(note) + "</p>" : "");
+      }
+
+      var results = document.getElementById("results");
+      var chipsEl = document.getElementById("chips");
+      var qInput = document.getElementById("q");
+      var clearBtn = document.getElementById("clearBtn");
+      var currentLine = "ALL"; /* ALL or line code */
+
+      function renderChips() {
+        var h = '<button type="button" class="chip all" data-line="ALL" aria-pressed="' + (currentLine === "ALL") + '">全駅</button>';
+        var lastOp = "";
+        LINES.forEach(function (l) {
+          var op = l.op || "metro";
+          if (op !== lastOp) {
+            h += '<span class="chip-label">' + (op === "toei" ? "都営地下鉄" : "東京メトロ") + "</span>";
+            lastOp = op;
+          }
+          h += '<button type="button" class="chip" data-line="' + l.code + '" aria-pressed="' + (currentLine === l.code) + '">' +
+            '<span class="dot" style="background:' + l.color + (l.dark ? ";color:#22252b" : "") + '">' + l.code + "</span>" + esc(l.name) + "</button>";
+        });
+        chipsEl.innerHTML = h;
+      }
+
+      function renderLine(line) {
+        var total = line.stations.length + (line.branch ? line.branch.stations.length : 0);
+        var h = sectionHead(line.color, line.name, total + "駅", "駅名をタップすると公式の駅ページ（出口案内・構内図・周辺地図）が開きます。");
+        h += '<ul class="stations">' + line.stations.map(function (st) { return lineRow(line, st); }).join("") + "</ul>";
+        if (line.branch) {
+          h += sectionHead(line.color, line.branch.label, line.branch.stations.length + "駅", "");
+          h += '<ul class="stations">' + line.branch.stations.map(function (st) { return lineRow(line, st); }).join("") + "</ul>";
+        }
+        results.innerHTML = h;
+      }
+
+      function renderAll(list, title, note) {
+        var h = sectionHead("#00418e", title, list.length + "駅", note);
+        if (!list.length) {
+          h += '<div class="empty"><strong>見つかりませんでした</strong>駅名の漢字・ひらがな（よみ）・ローマ字・駅番号のどれでも検索できます。</div>';
+        } else {
+          h += '<ul class="stations">' + list.map(plainRow).join("") + "</ul>";
+        }
+        results.innerHTML = h;
+      }
+
+      function normalize(s) {
+        return s.toLowerCase().replace(/[\s　]/g, "").replace(/-/g, "");
+      }
+
+      function doSearch(raw) {
+        var q = normalize(raw);
+        if (!q) return null;
+        return allStations.filter(function (st) {
+          if (normalize(st.name).indexOf(q) !== -1) return true;
+          if (normalize(st.reading).indexOf(q) !== -1) return true;
+          if (normalize(st.slug).indexOf(q) !== -1) return true;
+          return st.lines.some(function (x) { return normalize(x.num) === q || normalize(x.num).indexOf(q) === 0; });
+        });
+      }
+
+      function update() {
+        renderChips();
+        var q = qInput.value.trim();
+        clearBtn.classList.toggle("show", q.length > 0);
+        if (q) {
+          var found = doSearch(q);
+          renderAll(found, "「" + q + "」の検索結果", "駅名をタップすると公式の駅ページ（出口案内・構内図・周辺地図）が開きます。");
+        } else if (currentLine === "ALL") {
+          renderAll(allStations, "全駅一覧（五十音順）", "駅名をタップすると公式の駅ページ（出口案内・構内図・周辺地図）が開きます。乗り換え駅は駅番号をまとめて表示しています。");
+        } else {
+          renderLine(lineByCode[currentLine]);
+        }
+      }
+
+      chipsEl.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-line]");
+        if (!b) return;
+        currentLine = b.getAttribute("data-line");
+        update();
+      });
+      qInput.addEventListener("input", update);
+      clearBtn.addEventListener("click", function () {
+        qInput.value = "";
+        update();
+        qInput.focus();
+      });
+
+      update();
+    </script>
+  </body>
+</html>
